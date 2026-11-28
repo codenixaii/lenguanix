@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LenguaNix — Cyber Steel Identity & Access</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        steel: {
+                            950: '#07090d',
+                            900: '#0d1117',
+                            850: '#131922',
+                            800: '#1a222d',
+                            700: '#273344',
+                            600: '#3b4c63',
+                            400: '#8496ae',
+                            300: '#b0becf',
+                        },
+                        cyber: {
+                            cyan: '#00f0ff',
+                            cyanDim: 'rgba(0, 240, 255, 0.14)',
+                            blue: '#3b82f6',
+                            emerald: '#10b981',
+                            amber: '#f59e0b',
+                            rose: '#f43f5e'
+                        }
+                    },
+                    boxShadow: {
+                        'cyber': '0 0 25px -5px rgba(0, 240, 255, 0.22), 0 8px 32px rgba(0, 0, 0, 0.7)',
+                        'cyber-sm': '0 0 12px rgba(0, 240, 255, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-steel-950 text-slate-200 min-h-screen flex flex-col justify-between antialiased selection:bg-cyber-cyan selection:text-steel-950 relative overflow-x-hidden">
+
+    <!-- Ambient Cyber Steel Grid Backdrop (Pure Tailwind Decorative Layer) -->
+    <div class="fixed inset-0 pointer-events-none z-0 opacity-35 bg-[radial-gradient(#273344_1px,transparent_1px)] [background-size:24px_24px]"></div>
+    <div class="fixed -top-40 -left-40 w-96 h-96 bg-cyber-cyan/10 rounded-full blur-3xl pointer-events-none z-0"></div>
+    <div class="fixed -bottom-40 -right-40 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none z-0"></div>
+
+    <!-- Top Navigation / Status Header -->
+    <header class="relative z-10 w-full border-b border-steel-800/80 bg-steel-900/70 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- LenguaNix Emblem -->
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-steel-800 to-steel-950 border border-cyber-cyan/50 flex items-center justify-center shadow-cyber-sm overflow-hidden p-1.5">
+                    <img src="https://codenix.pages.dev/logo.png" alt="LenguaNix Logo" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/32x32/0d1117/00f0ff?text=LN';">
+                </div>
+                <div>
+                    <span class="font-bold tracking-wider text-white text-lg">LENGUA<span class="text-cyber-cyan">NIX</span></span>
+                    <span class="hidden sm:inline-block ml-2 text-[11px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-steel-800 text-steel-300 border border-steel-700">v2.4 Steel-Auth</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="relative z-10 flex-grow flex items-center justify-center px-4 py-8 sm:py-12">
+        <div class="w-full max-w-md space-y-5">
+
+            <!-- Inline Notification / Status Banner (Replaces alert/confirm) -->
+            <div id="status-banner" class="hidden rounded-xl p-4 border text-sm transition-all duration-200" role="alert">
+                <div class="flex items-start gap-3">
+                    <div id="status-icon" class="mt-0.5 shrink-0"></div>
+                    <div class="flex-1 min-w-0">
+                        <h3 id="status-title" class="font-semibold text-sm"></h3>
+                        <p id="status-message" class="text-xs mt-1 opacity-90 break-words leading-relaxed"></p>
+                    </div>
+                    <button id="close-status-btn" type="button" class="text-current opacity-60 hover:opacity-100 p-1 rounded-lg" aria-label="Dismiss notification">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Authenticated Session View (Shown when LenguaNix Supabase session is active) -->
+            <section id="session-card" class="hidden rounded-2xl bg-steel-900/90 border border-steel-700/90 shadow-cyber backdrop-blur-xl overflow-hidden">
+                <div class="h-1.5 w-full bg-gradient-to-r from-cyber-cyan via-blue-500 to-emerald-400"></div>
+                <div class="p-6 sm:p-8 space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                SESSION VERIFIED
+                            </span>
+                            <h1 class="text-xl font-bold text-white mt-2">LenguaNix Workspace</h1>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-steel-800 border border-steel-700 flex items-center justify-center text-cyber-cyan font-mono font-bold text-lg" id="user-avatar-initials">
+                            LN
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl bg-steel-950/90 border border-steel-800 p-4 space-y-3 font-mono text-xs">
+                        <div class="flex justify-between gap-2 border-b border-steel-800/80 pb-2">
+                            <span class="text-steel-400">Identity Email</span>
+                            <span id="session-email" class="text-slate-100 truncate"></span>
+                        </div>
+                        <div class="flex justify-between gap-2 border-b border-steel-800/80 pb-2">
+                            <span class="text-steel-400">Auth Provider</span>
+                            <span id="session-provider" class="text-cyber-cyan uppercase"></span>
+                        </div>
+                        <div class="flex justify-between gap-2 border-b border-steel-800/80 pb-2">
+                            <span class="text-steel-400">User UID</span>
+                            <span id="session-uid" class="text-slate-300 truncate max-w-[190px]"></span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-steel-400">Token Expires</span>
+                            <span id="session-expiry" class="text-slate-300"></span>
+                        </div>
+                    </div>
+
+                    <button id="signout-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-steel-800 hover:bg-rose-500/15 text-slate-200 hover:text-rose-300 border border-steel-700 hover:border-rose-500/40 font-semibold text-sm transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                        Terminate Session
+                    </button>
+                </div>
+            </section>
+
+            <!-- Main Authentication Card (Sign In & Sign Up) -->
+            <section id="auth-card" class="rounded-2xl bg-steel-900/90 border border-steel-700/90 shadow-cyber backdrop-blur-xl overflow-hidden">
+                <!-- Top Metallic Accent Bar -->
+                <div class="h-1 w-full bg-gradient-to-r from-steel-700 via-cyber-cyan to-steel-700"></div>
+
+                <div class="p-6 sm:p-8">
+                    <!-- Card Header -->
+                    <div class="text-center mb-6">
+                        <h1 id="auth-heading" class="text-2xl font-bold tracking-tight text-white">Access LenguaNix</h1>
+                        <p id="auth-subheading" class="text-sm text-steel-400 mt-1">Authenticate via Cyber Steel credentials or federated OAuth</p>
+                    </div>
+
+                    <!-- Mode Switcher Tabs (Sign In / Sign Up) -->
+                    <div class="grid grid-cols-2 p-1 rounded-xl bg-steel-950 border border-steel-800 mb-6" role="tablist">
+                        <button id="tab-signin" type="button" role="tab" aria-selected="true" class="py-2 text-sm font-semibold rounded-lg bg-steel-800 text-cyber-cyan border border-steel-700/80 shadow-sm transition">
+                            Sign In
+                        </button>
+                        <button id="tab-signup" type="button" role="tab" aria-selected="false" class="py-2 text-sm font-semibold rounded-lg text-steel-400 hover:text-slate-200 border border-transparent transition">
+                            Sign Up
+                        </button>
+                    </div>
+
+                    <!-- Federated OAuth Providers (Codenix OAuth 2.1 PKCE, Google, GitHub) -->
+                    <div class="space-y-3">
+                        <!-- Continue with Codenix (Primary Federated Identity Button) -->
+                        <button id="btn-codenix-oauth" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-steel-800 via-steel-850 to-steel-800 hover:from-steel-800 hover:to-steel-700 border border-cyber-cyan/50 hover:border-cyber-cyan text-white font-semibold text-sm shadow-cyber-sm transition-all duration-200 flex items-center justify-center gap-3 group">
+                            <!-- Official Codenix Logo -->
+                            <img src="https://codenix.pages.dev/logo.png" alt="Codenix Logo" class="w-5 h-5 object-contain shrink-0 rounded transition-transform duration-200 group-hover:scale-110" onerror="this.onerror=null;this.src='https://placehold.co/24x24/0d1117/00f0ff?text=C';">
+                            <span>Continue with Codenix</span>
+                            <span class="ml-auto text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyber-cyanDim text-cyber-cyan border border-cyber-cyan/30">OAuth 2.1</span>
+                        </button>
+
+                        <!-- Existing Social Providers: Google & GitHub -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Google OAuth Button -->
+                            <button id="btn-google-oauth" type="button" class="w-full py-2.5 px-4 rounded-xl bg-steel-850 hover:bg-steel-800 border border-steel-700 hover:border-steel-600 text-slate-200 font-medium text-sm transition flex items-center justify-center gap-2.5">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="#EA4335" d="M12 5c1.617 0 3.077.556 4.223 1.649l3.168-3.168C17.475 1.696 14.977.6 12 .6 7.454.6 3.524 3.208 1.613 7.007l3.691 2.863C6.173 7.258 8.85 5 12 5z"/>
+                                    <path fill="#4285F4" d="M23.49 12.275c0-.85-.076-1.668-.218-2.455H12v4.644h6.443c-.278 1.497-1.121 2.765-2.389 3.614l3.681 2.857c2.152-1.984 3.755-4.906 3.755-8.66z"/>
+                                    <path fill="#FBBC05" d="M5.304 14.13A6.993 6.993 0 0 1 4.938 12c0-.742.132-1.462.366-2.13L1.613 7.007A11.386 11.386 0 0 0 .4 12c0 1.836.44 3.574 1.213 5.113l3.691-2.983z"/>
+                                    <path fill="#34A853" d="M12 23.4c3.24 0 5.957-1.074 7.943-2.912l-3.681-2.857c-1.074.72-2.448 1.149-4.262 1.149-3.15 0-5.827-2.258-6.696-5.27l-3.691 2.983C3.524 20.792 7.454 23.4 12 23.4z"/>
+                                </svg>
+                                <span>Google</span>
+                            </button>
+
+                            <!-- GitHub OAuth Button -->
+                            <button id="btn-github-oauth" type="button" class="w-full py-2.5 px-4 rounded-xl bg-steel-850 hover:bg-steel-800 border border-steel-700 hover:border-steel-600 text-slate-200 font-medium text-sm transition flex items-center justify-center gap-2.5">
+                                <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                                </svg>
+                                <span>GitHub</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Divider -->
+                    <div class="relative my-6">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-steel-800"></div>
+                        </div>
+                        <div class="relative flex justify-center text-xs uppercase font-mono">
+                            <span class="bg-steel-900 px-3 text-steel-400">or continue with email</span>
+                        </div>
+                    </div>
+
+                    <!-- Email / Password Form (Preserves existing LenguaNix Sign In & Sign Up) -->
+                    <form id="auth-form" class="space-y-4" novalidate>
+                        <!-- Full Name Field (Visible only in Sign Up mode) -->
+                        <div id="fullname-group" class="hidden">
+                            <label for="input-fullname" class="block text-xs font-mono uppercase tracking-wider text-steel-300 mb-1.5">Operator Handle / Full Name</label>
+                            <input id="input-fullname" name="fullname" type="text" autocomplete="name" placeholder="Alex Mercer"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-steel-950 border border-steel-700 text-slate-100 placeholder-steel-600 text-sm focus:outline-none focus:border-cyber-cyan focus:ring-1 focus:ring-cyber-cyan transition">
+                        </div>
+
+                        <div>
+                            <label for="input-email" class="block text-xs font-mono uppercase tracking-wider text-steel-300 mb-1.5">Email Address</label>
+                            <input id="input-email" name="email" type="email" required autocomplete="email" placeholder="operator@lenguanix.io"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-steel-950 border border-steel-700 text-slate-100 placeholder-steel-600 text-sm focus:outline-none focus:border-cyber-cyan focus:ring-1 focus:ring-cyber-cyan transition">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="input-password" class="block text-xs font-mono uppercase tracking-wider text-steel-300">Passkey / Password</label>
+                                <button id="forgot-password-btn" type="button" class="text-xs text-cyber-cyan hover:underline font-medium">Forgot password?</button>
+                            </div>
+                            <div class="relative">
+                                <input id="input-password" name="password" type="password" required autocomplete="current-password" minlength="6" placeholder="••••••••••••"
+                                    class="w-full px-3.5 py-2.5 pr-11 rounded-xl bg-steel-950 border border-steel-700 text-slate-100 placeholder-steel-600 text-sm focus:outline-none focus:border-cyber-cyan focus:ring-1 focus:ring-cyber-cyan transition">
+                                <button id="toggle-password-btn" type="button" aria-label="Toggle password visibility" class="absolute inset-y-0 right-0 px-3 flex items-center text-steel-400 hover:text-slate-200">
+                                    <svg id="eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Remember Session Toggle -->
+                        <div class="flex items-center justify-between pt-0.5">
+                            <label for="remember-session-checkbox" class="inline-flex items-center gap-2.5 cursor-pointer select-none group">
+                                <input id="remember-session-checkbox" type="checkbox" checked class="w-4 h-4 rounded bg-steel-950 border-steel-700 text-cyber-cyan focus:ring-cyber-cyan focus:ring-offset-steel-900">
+                                <span class="text-xs text-steel-300 group-hover:text-white transition">Remember this device &amp; persist Supabase session</span>
+                            </label>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button id="submit-btn" type="submit" class="w-full py-3 px-4 rounded-xl bg-cyber-cyan hover:brightness-110 active:scale-[0.99] text-steel-950 font-bold text-sm shadow-cyber-sm transition-all flex items-center justify-center gap-2">
+                            <span id="submit-btn-text">Initialize Sign In</span>
+                            <svg id="submit-spinner" class="hidden animate-spin h-4 w-4 text-steel-950" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Card Footer -->
+                <div class="px-6 py-4 bg-steel-950/80 border-t border-steel-800/80 flex items-center justify-between text-xs text-steel-400">
+                    <span class="font-mono flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-cyber-cyan"></span>
+                        TLS 1.3 + PKCE S256
+                    </span>
+                    <button id="open-policy-btn" type="button" class="text-steel-300 hover:text-cyber-cyan underline decoration-steel-700 hover:decoration-cyber-cyan underline-offset-4 transition">
+                        Privacy Policy
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Embedded Privacy Policy Modal Screen -->
+    <div id="privacy-policy-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-steel-950/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="policy-modal-title">
+        <div class="w-full max-w-4xl h-[85vh] rounded-2xl bg-steel-900 border border-cyber-cyan/40 shadow-cyber flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-4 sm:px-6 py-3.5 bg-steel-950 border-b border-steel-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyber-cyan shrink-0"></span>
+                    <h2 id="policy-modal-title" class="text-xs sm:text-sm font-mono font-semibold text-white truncate">
+                        Codenix &amp; LenguaNix Privacy Policy
+                    </h2>
+                    <span class="hidden md:inline-block text-[11px] font-mono text-steel-400 truncate">https://codenix.pages.dev/policy</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="https://codenix.pages.dev/policy" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-steel-300 hover:text-cyber-cyan bg-steel-850 hover:bg-steel-800 border border-steel-700 px-2.5 py-1.5 rounded-lg transition">
+                        Open Tab
+                    </a>
+                    <button id="close-policy-btn" type="button" class="p-1.5 rounded-lg bg-steel-850 hover:bg-rose-500/20 text-steel-300 hover:text-rose-300 border border-steel-700 hover:border-rose-500/40 transition" aria-label="Close Privacy Policy">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Embedded Policy Screen -->
+            <div class="relative flex-1 w-full bg-steel-950">
+                <iframe id="policy-iframe" src="about:blank" data-src="https://codenix.pages.dev/policy" title="Codenix Privacy Policy" class="w-full h-full border-0 bg-white" loading="lazy" referrerpolicy="no-referrer"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="relative z-10 py-4 px-4 text-center text-xs text-steel-400 font-mono">
+        &copy; 2026 LenguaNix Systems. Federated Identity powered by Supabase &amp; Codenix OAuth 2.1. &bull;
+        <button id="footer-policy-btn" type="button" class="text-cyber-cyan hover:underline">Privacy Policy</button>
+    </footer>
+
+    <!-- Application Logic: LenguaNix Supabase + Codenix OAuth 2.1 PKCE Integration -->
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. LENGUANIX SUPABASE CLIENT INITIALIZATION & REMEMBER-ME STORAGE
+            // =========================================================================
+            const SUPABASE_URL = 'https://zncztttvefahofdeacxf.supabase.co';
+            const SUPABASE_ANON_KEY = 'sb_publishable_GhwVsgutWW4EpK9Fc_3DQQ_pW_R48LM';
+            const MAIN_DOMAIN_URL = '/main.html';
+
+            const REMEMBER_PREF_KEY = 'lenguanix_remember_session';
+            const CACHED_SESSION_KEY = 'lenguanix_persisted_user_session';
+            const PENDING_AUTH_METHOD_KEY = 'lenguanix_pending_auth_method';
+
+            function shouldRememberSession() {
+                const pref = localStorage.getItem(REMEMBER_PREF_KEY);
+                return pref === null ? true : pref === 'true';
+            }
+
+            // Adaptive storage: saves session in localStorage when "Remember" is checked,
+            // or sessionStorage when unchecked, so the browser remembers signed-in state.
+            const adaptiveAuthStorage = {
+                getItem(key) {
+                    return localStorage.getItem(key) ?? sessionStorage.getItem(key);
+                },
+                setItem(key, value) {
+                    if (shouldRememberSession()) {
+                        localStorage.setItem(key, value);
+                        sessionStorage.removeItem(key);
+                    } else {
+                        sessionStorage.setItem(key, value);
+                        localStorage.removeItem(key);
+                    }
+                },
+                removeItem(key) {
+                    localStorage.removeItem(key);
+                    sessionStorage.removeItem(key);
+                }
+            };
+
+            const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                auth: {
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true,
+                    storageKey: 'lenguanix-supabase-auth-token',
+                    storage: adaptiveAuthStorage
+                }
+            });
+
+            // =========================================================================
+            // 2. CODENIX IDENTITY OAUTH 2.1 CONFIGURATION
+            // =========================================================================
+            const DEFAULT_CODENIX_ISSUER = 'https://rnlwrngfgvznndlekmrz.supabase.co/auth/v1';
+            const DEFAULT_CODENIX_CLIENT_ID = 'fbb91554-7215-4055-97aa-44f7fe21a2f3';
+            const DEFAULT_REDIRECT_URI = 'https://lenguanix.vercel.app/auth.html';
+
+            const STORAGE_KEYS = {
+                CFG_ISSUER: 'lenguanix_codenix_issuer',
+                CFG_CLIENT_ID: 'lenguanix_codenix_client_id',
+                CFG_REDIRECT_URI: 'lenguanix_codenix_redirect_uri',
+                PKCE_VERIFIER: 'lenguanix_pkce_code_verifier',
+                OAUTH_STATE: 'lenguanix_oauth_state'
+            };
+
+            function getCodenixConfig() {
+                let storedIssuer = localStorage.getItem(STORAGE_KEYS.CFG_ISSUER) || DEFAULT_CODENIX_ISSUER;
+                if (storedIssuer.includes('codenix.supabase.co')) {
+                    storedIssuer = DEFAULT_CODENIX_ISSUER;
+                    localStorage.setItem(STORAGE_KEYS.CFG_ISSUER, storedIssuer);
+                }
+                return {
+                    issuerUrl: storedIssuer.replace(/\/+$/, ''),
+                    clientId: localStorage.getItem(STORAGE_KEYS.CFG_CLIENT_ID) || DEFAULT_CODENIX_CLIENT_ID,
+                    redirectUri: localStorage.getItem(STORAGE_KEYS.CFG_REDIRECT_URI) || DEFAULT_REDIRECT_URI
+                };
+            }
+
+            // =========================================================================
+            // 3. DOM ELEMENT REFERENCES & UI STATE
+            // =========================================================================
+            const els = {
+                statusBanner: document.getElementById('status-banner'),
+                statusIcon: document.getElementById('status-icon'),
+                statusTitle: document.getElementById('status-title'),
+                statusMessage: document.getElementById('status-message'),
+                closeStatusBtn: document.getElementById('close-status-btn'),
+
+                sessionCard: document.getElementById('session-card'),
+                userAvatarInitials: document.getElementById('user-avatar-initials'),
+                sessionEmail: document.getElementById('session-email'),
+                sessionProvider: document.getElementById('session-provider'),
+                sessionUid: document.getElementById('session-uid'),
+                sessionExpiry: document.getElementById('session-expiry'),
+                signoutBtn: document.getElementById('signout-btn'),
+
+                authCard: document.getElementById('auth-card'),
+                authHeading: document.getElementById('auth-heading'),
+                authSubheading: document.getElementById('auth-subheading'),
+                tabSignin: document.getElementById('tab-signin'),
+                tabSignup: document.getElementById('tab-signup'),
+
+                btnCodenixOauth: document.getElementById('btn-codenix-oauth'),
+                btnGoogleOauth: document.getElementById('btn-google-oauth'),
+                btnGithubOauth: document.getElementById('btn-github-oauth'),
+
+                authForm: document.getElementById('auth-form'),
+                fullnameGroup: document.getElementById('fullname-group'),
+                inputFullname: document.getElementById('input-fullname'),
+                inputEmail: document.getElementById('input-email'),
+                inputPassword: document.getElementById('input-password'),
+                togglePasswordBtn: document.getElementById('toggle-password-btn'),
+                forgotPasswordBtn: document.getElementById('forgot-password-btn'),
+                rememberCheckbox: document.getElementById('remember-session-checkbox'),
+                submitBtn: document.getElementById('submit-btn'),
+                submitBtnText: document.getElementById('submit-btn-text'),
+                submitSpinner: document.getElementById('submit-spinner'),
+
+                openPolicyBtn: document.getElementById('open-policy-btn'),
+                footerPolicyBtn: document.getElementById('footer-policy-btn'),
+                privacyPolicyModal: document.getElementById('privacy-policy-modal'),
+                closePolicyBtn: document.getElementById('close-policy-btn'),
+                policyIframe: document.getElementById('policy-iframe')
+            };
+
+            let currentMode = 'signin';
+
+            // =========================================================================
+            // 4. UI HELPERS (BANNERS, LOADING STATES, MODE SWITCHING, MODAL)
+            // =========================================================================
+            function showBanner(type, title, message) {
+                const styles = {
+                    error: {
+                        box: 'bg-rose-950/90 border-rose-500/50 text-rose-200',
+                        icon: '<svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>'
+                    },
+                    success: {
+                        box: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+                        icon: '<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>'
+                    },
+                    info: {
+                        box: 'bg-steel-900/95 border-cyber-cyan/50 text-slate-200',
+                        icon: '<svg class="w-5 h-5 text-cyber-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>'
+                    }
+                };
+                const style = styles[type] || styles.info;
+                els.statusBanner.className = `rounded-xl p-4 border text-sm transition-all duration-200 ${style.box}`;
+                els.statusIcon.innerHTML = style.icon;
+                els.statusTitle.textContent = title;
+                els.statusMessage.textContent = message;
+                els.statusBanner.classList.remove('hidden');
+            }
+
+            function hideBanner() {
+                els.statusBanner.classList.add('hidden');
+            }
+
+            function setLoading(isLoading, labelText) {
+                els.submitBtn.disabled = isLoading;
+                els.btnCodenixOauth.disabled = isLoading;
+                els.btnGoogleOauth.disabled = isLoading;
+                els.btnGithubOauth.disabled = isLoading;
+
+                if (isLoading) {
+                    els.submitSpinner.classList.remove('hidden');
+                    if (labelText) els.submitBtnText.textContent = labelText;
+                } else {
+                    els.submitSpinner.classList.add('hidden');
+                    els.submitBtnText.textContent = currentMode === 'signin' ? 'Initialize Sign In' : 'Create LenguaNix Account';
+                }
+            }
+
+            function switchAuthMode(mode) {
+                currentMode = mode;
+                hideBanner();
+
+                if (mode === 'signin') {
+                    els.tabSignin.className = 'py-2 text-sm font-semibold rounded-lg bg-steel-800 text-cyber-cyan border border-steel-700/80 shadow-sm transition';
+                    els.tabSignin.setAttribute('aria-selected', 'true');
+                    els.tabSignup.className = 'py-2 text-sm font-semibold rounded-lg text-steel-400 hover:text-slate-200 border border-transparent transition';
+                    els.tabSignup.setAttribute('aria-selected', 'false');
+
+                    els.fullnameGroup.classList.add('hidden');
+                    els.forgotPasswordBtn.classList.remove('hidden');
+                    els.inputPassword.setAttribute('autocomplete', 'current-password');
+                    els.authHeading.textContent = 'Access LenguaNix';
+                    els.authSubheading.textContent = 'Authenticate via Cyber Steel credentials or federated OAuth';
+                    els.submitBtnText.textContent = 'Initialize Sign In';
+                } else {
+                    els.tabSignup.className = 'py-2 text-sm font-semibold rounded-lg bg-steel-800 text-cyber-cyan border border-steel-700/80 shadow-sm transition';
+                    els.tabSignup.setAttribute('aria-selected', 'true');
+                    els.tabSignin.className = 'py-2 text-sm font-semibold rounded-lg text-steel-400 hover:text-slate-200 border border-transparent transition';
+                    els.tabSignin.setAttribute('aria-selected', 'false');
+
+                    els.fullnameGroup.classList.remove('hidden');
+                    els.forgotPasswordBtn.classList.add('hidden');
+                    els.inputPassword.setAttribute('autocomplete', 'new-password');
+                    els.authHeading.textContent = 'Initialize Operator ID';
+                    els.authSubheading.textContent = 'Provision a new LenguaNix identity or link Codenix OAuth';
+                    els.submitBtnText.textContent = 'Create LenguaNix Account';
+                }
+            }
+
+            function openPrivacyPolicyModal() {
+                if (els.policyIframe && els.policyIframe.getAttribute('src') === 'about:blank') {
+                    els.policyIframe.setAttribute('src', els.policyIframe.dataset.src);
+                }
+                els.privacyPolicyModal.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+            }
+
+            function closePrivacyPolicyModal() {
+                els.privacyPolicyModal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+
+            // =========================================================================
+            // 5. CRYPTOGRAPHIC PKCE HELPERS (RFC 7636 — SHA-256 / S256)
+            // =========================================================================
+            function base64UrlEncode(buffer) {
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary)
+                    .replace(/\+/g, '-')
+                    .replace(/\//g, '_')
+                    .replace(/=+$/, '');
+            }
+
+            function generateRandomString(byteLength = 32) {
+                const array = new Uint8Array(byteLength);
+                window.crypto.getRandomValues(array);
+                return base64UrlEncode(array);
+            }
+
+            async function generatePkceChallenge(codeVerifier) {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(codeVerifier);
+                const digest = await window.crypto.subtle.digest('SHA-256', data);
+                return base64UrlEncode(digest);
+            }
+
+            // =========================================================================
+            // 6. SESSION RENDERING & LENGUANIX SUPABASE SESSION SYNC
+            // =========================================================================
+            function resolveSignInMethod(user, explicitMethod = null) {
+                if (explicitMethod) return explicitMethod;
+
+                const pendingMethod = sessionStorage.getItem(PENDING_AUTH_METHOD_KEY);
+                if (pendingMethod) return pendingMethod;
+
+                const appProvider = user && user.app_metadata && user.app_metadata.provider;
+                const userAuthMethod = user && user.user_metadata && (user.user_metadata.sign_in_method || user.user_metadata.auth_provider);
+
+                if (userAuthMethod === 'codenix' || userAuthMethod === 'codenix_oauth') return 'codenix_oauth';
+                if (appProvider === 'google') return 'google';
+                if (appProvider === 'github') return 'github';
+                if (appProvider && appProvider !== 'email') return appProvider;
+                return 'email';
+            }
+
+            async function persistSignedInState(session, fallbackUser = null, explicitMethod = null) {
+                const user = session ? session.user : fallbackUser;
+                if (!user) return;
+
+                const signInMethod = resolveSignInMethod(user, explicitMethod);
+                sessionStorage.removeItem(PENDING_AUTH_METHOD_KEY);
+
+                const fullName =
+                    (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name || user.user_metadata.user_name)) ||
+                    (user.email ? user.email.split('@')[0] : 'Operator');
+
+                const sessionSnapshot = {
+                    user_id: user.id,
+                    email: user.email,
+                    sign_in_method: signInMethod,
+                    full_name: fullName,
+                    last_signed_in_at: new Date().toISOString(),
+                    expires_at: session && session.expires_at ? session.expires_at : null
+                };
+
+                if (shouldRememberSession()) {
+                    localStorage.setItem(CACHED_SESSION_KEY, JSON.stringify(sessionSnapshot));
+                } else {
+                    sessionStorage.setItem(CACHED_SESSION_KEY, JSON.stringify(sessionSnapshot));
+                }
+
+                try {
+                    if (session) {
+                        await supabaseClient.auth.updateUser({
+                            data: {
+                                full_name: fullName,
+                                sign_in_method: signInMethod,
+                                auth_provider: signInMethod,
+                                last_login_at: sessionSnapshot.last_signed_in_at,
+                                remembered_device: shouldRememberSession()
+                            }
+                        });
+                    }
+
+                    const userPayload = {
+                        id: user.id,
+                        email: user.email,
+                        full_name: fullName,
+                        sign_in_method: signInMethod,
+                        provider: signInMethod,
+                        last_seen: sessionSnapshot.last_signed_in_at
+                    };
+
+                    await Promise.allSettled([
+                        supabaseClient.from('users').upsert(userPayload, { onConflict: 'id' }),
+                        supabaseClient.from('profiles').upsert(userPayload, { onConflict: 'id' })
+                    ]);
+                } catch (_) {
+                    // Non-blocking: Auth session itself is already saved in Supabase Auth & storage
+                }
+            }
+
+            function redirectToMainDomain(delayMs = 900) {
+                setTimeout(() => {
+                    window.location.replace(MAIN_DOMAIN_URL);
+                }, delayMs);
+            }
+
+            function renderActiveSession(session, fallbackUser = null) {
+                const user = session ? session.user : fallbackUser;
+                if (!user) {
+                    els.sessionCard.classList.add('hidden');
+                    els.authCard.classList.remove('hidden');
+                    return;
+                }
+
+                const email = user.email || 'federated-operator@codenix.id';
+                const provider = resolveSignInMethod(user);
+                const initials = email.slice(0, 2).toUpperCase();
+                const expiresAt = session && session.expires_at
+                    ? new Date(session.expires_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : 'Active';
+
+                els.userAvatarInitials.textContent = initials;
+                els.sessionEmail.textContent = email;
+                els.sessionProvider.textContent = provider;
+                els.sessionUid.textContent = user.id || 'codenix-federated';
+                els.sessionExpiry.textContent = expiresAt;
+
+                els.authCard.classList.add('hidden');
+                els.sessionCard.classList.remove('hidden');
+            }
+
+            async function deriveDeterministicPassword(sub, email) {
+                const encoder = new TextEncoder();
+                const raw = encoder.encode(`lenguanix-codenix-v1:${sub}:${email.toLowerCase()}`);
+                const hash = await window.crypto.subtle.digest('SHA-256', raw);
+                return `Cx#${base64UrlEncode(hash).slice(0, 32)}9!`;
+            }
+
+            async function syncCodenixUserWithLenguaNixSupabase(tokenData, userInfo) {
+                if (tokenData && tokenData.id_token) {
+                    const { data, error } = await supabaseClient.auth.signInWithIdToken({
+                        provider: 'codenix',
+                        token: tokenData.id_token
+                    });
+                    if (!error && data && data.session) {
+                        return data.session;
+                    }
+                }
+
+                if (userInfo && userInfo.email && userInfo.sub) {
+                    const derivedSecret = await deriveDeterministicPassword(userInfo.sub, userInfo.email);
+
+                    const { data: signInData, error: signInError } = await supabaseClient.auth.signInWithPassword({
+                        email: userInfo.email,
+                        password: derivedSecret
+                    });
+
+                    if (!signInError && signInData && signInData.session) {
+                        return signInData.session;
+                    }
+
+                    const { data: signUpData, error: signUpError } = await supabaseClient.auth.signUp({
+                        email: userInfo.email,
+                        password: derivedSecret,
+                        options: {
+                            data: {
+                                full_name: userInfo.name || userInfo.preferred_username || userInfo.email.split('@')[0],
+                                sign_in_method: 'codenix_oauth',
+                                auth_provider: 'codenix_oauth',
+                                codenix_sub: userInfo.sub
+                            }
+                        }
+                    });
+
+                    if (signUpError) {
+                        throw new Error(`LenguaNix Supabase user provisioning failed: ${signUpError.message}`);
+                    }
+
+                    return signUpData.session || null;
+                }
+
+                throw new Error('Codenix Identity did not return a valid email or ID token to create a LenguaNix session.');
+            }
+
+            // =========================================================================
+            // 7. CODENIX OAUTH 2.1 AUTHORIZATION CODE + PKCE FLOW
+            // =========================================================================
+            async function startCodenixOAuthFlow() {
+                try {
+                    hideBanner();
+                    const cfg = getCodenixConfig();
+
+                    if (!cfg.clientId || !cfg.issuerUrl) {
+                        showBanner('error', 'Codenix OAuth Configuration Required', 'Codenix Supabase Issuer URL and Client ID are missing.');
+                        return;
+                    }
+
+                    setLoading(true, 'Redirecting to Codenix...');
+
+                    const codeVerifier = generateRandomString(48);
+                    const codeChallenge = await generatePkceChallenge(codeVerifier);
+                    const state = generateRandomString(24);
+
+                    sessionStorage.setItem(STORAGE_KEYS.PKCE_VERIFIER, codeVerifier);
+                    sessionStorage.setItem(STORAGE_KEYS.OAUTH_STATE, state);
+                    sessionStorage.setItem(PENDING_AUTH_METHOD_KEY, 'codenix_oauth');
+
+                    const authUrl = new URL(`${cfg.issuerUrl}/oauth/authorize`);
+                    authUrl.searchParams.set('response_type', 'code');
+                    authUrl.searchParams.set('client_id', cfg.clientId);
+                    authUrl.searchParams.set('redirect_uri', cfg.redirectUri);
+                    authUrl.searchParams.set('scope', 'openid email profile');
+                    authUrl.searchParams.set('state', state);
+                    authUrl.searchParams.set('code_challenge', codeChallenge);
+                    authUrl.searchParams.set('code_challenge_method', 'S256');
+
+                    window.location.assign(authUrl.toString());
+                } catch (err) {
+                    sessionStorage.removeItem(PENDING_AUTH_METHOD_KEY);
+                    setLoading(false);
+                    showBanner('error', 'Codenix Redirect Failed', err.message || 'Unable to initialize PKCE authorization flow.');
+                }
+            }
+
+            async function handleOAuthCallbackIfPresent() {
+                const url = new URL(window.location.href);
+                const params = url.searchParams;
+                const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+
+                const oauthError = params.get('error') || hashParams.get('error');
+                const oauthErrorDesc = params.get('error_description') || hashParams.get('error_description');
+
+                if (oauthError) {
+                    cleanOAuthParamsFromUrl();
+                    sessionStorage.removeItem(STORAGE_KEYS.PKCE_VERIFIER);
+                    sessionStorage.removeItem(STORAGE_KEYS.OAUTH_STATE);
+                    sessionStorage.removeItem(PENDING_AUTH_METHOD_KEY);
+
+                    const isCancelled = oauthError === 'access_denied';
+                    showBanner(
+                        'error',
+                        isCancelled ? 'Authorization Cancelled' : 'OAuth Authentication Error',
+                        oauthErrorDesc || (isCancelled ? 'You cancelled the sign-in request on Codenix Identity.' : `Provider returned error: ${oauthError}`)
+                    );
+                    return true;
+                }
+
+                const code = params.get('code');
+                const returnedState = params.get('state');
+                const savedVerifier = sessionStorage.getItem(STORAGE_KEYS.PKCE_VERIFIER);
+                const savedState = sessionStorage.getItem(STORAGE_KEYS.OAUTH_STATE);
+
+                if (code && savedVerifier) {
+                    setLoading(true, 'Exchanging OAuth 2.1 Code...');
+                    showBanner('info', 'Verifying Codenix Identity', 'Exchanging PKCE authorization code with Codenix OAuth 2.1 server...');
+
+                    try {
+                        if (!returnedState || returnedState !== savedState) {
+                            throw new Error('Invalid OAuth state parameter. Possible CSRF mismatch or expired session.');
+                        }
+
+                        const cfg = getCodenixConfig();
+                        const tokenBody = new URLSearchParams({
+                            grant_type: 'authorization_code',
+                            client_id: cfg.clientId,
+                            code: code,
+                            redirect_uri: cfg.redirectUri,
+                            code_verifier: savedVerifier
+                        });
+
+                        const tokenRes = await fetch(`${cfg.issuerUrl}/oauth/token`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'Accept': 'application/json'
+                            },
+                            body: tokenBody.toString()
+                        });
+
+                        const tokenData = await tokenRes.json();
+
+                        if (!tokenRes.ok) {
+                            throw new Error(tokenData.error_description || tokenData.error || 'Token exchange rejected by Codenix OAuth Server.');
+                        }
+
+                        let userInfo = null;
+                        if (tokenData.access_token) {
+                            const userRes = await fetch(`${cfg.issuerUrl}/userinfo`, {
+                                headers: {
+                                    'Authorization': `Bearer ${tokenData.access_token}`,
+                                    'Accept': 'application/json'
+                                }
+                            });
+                            if (userRes.ok) {
+                                userInfo = await userRes.json();
+                            }
+                        }
+
+                        const supabaseSession = await syncCodenixUserWithLenguaNixSupabase(tokenData, userInfo);
+
+                        if (supabaseSession) {
+                            await persistSignedInState(supabaseSession, null, 'codenix_oauth');
+                            showBanner('success', 'Authenticated via Codenix', 'Your Codenix Identity has been saved in Supabase. Redirecting to LenguaNix...');
+                            renderActiveSession(supabaseSession);
+                            redirectToMainDomain();
+                        } else if (userInfo) {
+                            const federatedUser = {
+                                id: userInfo.sub,
+                                email: userInfo.email,
+                                app_metadata: { provider: 'codenix_oauth' },
+                                user_metadata: { sign_in_method: 'codenix_oauth' }
+                            };
+                            await persistSignedInState(null, federatedUser, 'codenix_oauth');
+                            renderActiveSession(null, federatedUser);
+                            redirectToMainDomain();
+                        }
+                    } catch (err) {
+                        showBanner('error', 'Codenix Token Exchange Failed', err.message || 'Unable to complete OAuth 2.1 callback.');
+                    } finally {
+                        sessionStorage.removeItem(STORAGE_KEYS.PKCE_VERIFIER);
+                        sessionStorage.removeItem(STORAGE_KEYS.OAUTH_STATE);
+                        cleanOAuthParamsFromUrl();
+                        setLoading(false);
+                    }
+                    return true;
+                }
+
+                return false;
+            }
+
+            function cleanOAuthParamsFromUrl() {
+                const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+                window.history.replaceState({}, document.title, cleanUrl);
+            }
+
+            // =========================================================================
+            // 8. EXISTING SUPABASE AUTH HANDLERS (GOOGLE, GITHUB, EMAIL/PASSWORD)
+            // =========================================================================
+            async function handleNativeOAuthProvider(provider) {
+                try {
+                    hideBanner();
+                    setLoading(true, `Connecting ${provider}...`);
+                    sessionStorage.setItem(PENDING_AUTH_METHOD_KEY, provider);
+
+                    const { error } = await supabaseClient.auth.signInWithOAuth({
+                        provider: provider,
+                        options: {
+                            redirectTo: DEFAULT_REDIRECT_URI
+                        }
+                    });
+
+                    if (error) {
+                        throw error;
+                    }
+                } catch (err) {
+                    sessionStorage.removeItem(PENDING_AUTH_METHOD_KEY);
+                    setLoading(false);
+                    showBanner('error', `${provider.toUpperCase()} Sign-In Error`, err.message || 'OAuth provider redirect failed.');
+                }
+            }
+
+            async function handleEmailPasswordSubmit(event) {
+                event.preventDefault();
+                hideBanner();
+
+                const email = els.inputEmail.value.trim();
+                const password = els.inputPassword.value;
+                const fullName = els.inputFullname.value.trim();
+
+                if (!email || !password) {
+                    showBanner('error', 'Missing Credentials', 'Please enter both your email address and password.');
+                    return;
+                }
+
+                try {
+                    if (currentMode === 'signin') {
+                        setLoading(true, 'Authenticating...');
+                        const { data, error } = await supabaseClient.auth.signInWithPassword({
+                            email,
+                            password
+                        });
+
+                        if (error) {
+                            throw error;
+                        }
+
+                        await persistSignedInState(data.session, null, 'email');
+                        showBanner('success', 'Access Granted', 'LenguaNix session saved in Supabase & remembered on this browser. Redirecting...');
+                        renderActiveSession(data.session);
+                        redirectToMainDomain();
+                    } else {
+                        setLoading(true, 'Provisioning Account...');
+                        const { data, error } = await supabaseClient.auth.signUp({
+                            email,
+                            password,
+                            options: {
+                                data: {
+                                    full_name: fullName || email.split('@')[0],
+                                    sign_in_method: 'email',
+                                    auth_provider: 'email'
+                                }
+                            }
+                        });
+
+                        if (error) {
+                            throw error;
+                        }
+
+                        if (data.session) {
+                            await persistSignedInState(data.session, null, 'email');
+                            showBanner('success', 'Account Created', 'Session saved in Supabase. Redirecting to main workspace...');
+                            renderActiveSession(data.session);
+                            redirectToMainDomain();
+                        } else {
+                            showBanner('info', 'Verification Email Dispatched', `A confirmation link was sent to ${email}. Please verify your inbox to activate your LenguaNix account.`);
+                        }
+                    }
+                } catch (err) {
+                    showBanner('error', currentMode === 'signin' ? 'Sign-In Failed' : 'Sign-Up Failed', err.message || 'Authentication error occurred.');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            async function handlePasswordReset() {
+                const email = els.inputEmail.value.trim();
+                if (!email) {
+                    showBanner('info', 'Enter Email Address', 'Type your account email in the field below, then click "Forgot password?" to receive a recovery link.');
+                    els.inputEmail.focus();
+                    return;
+                }
+
+                try {
+                    setLoading(true, 'Sending Recovery Link...');
+                    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+                        redirectTo: DEFAULT_REDIRECT_URI
+                    });
+                    if (error) throw error;
+                    showBanner('success', 'Recovery Link Sent', `Password reset instructions have been dispatched to ${email}.`);
+                } catch (err) {
+                    showBanner('error', 'Recovery Failed', err.message || 'Could not send password reset email.');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            async function handleSignOut() {
+                try {
+                    await supabaseClient.auth.signOut();
+                    localStorage.removeItem(CACHED_SESSION_KEY);
+                    sessionStorage.removeItem(CACHED_SESSION_KEY);
+                    sessionStorage.removeItem(PENDING_AUTH_METHOD_KEY);
+                    renderActiveSession(null);
+                    showBanner('info', 'Session Terminated', 'You have been securely signed out of LenguaNix.');
+                } catch (err) {
+                    showBanner('error', 'Sign-Out Error', err.message || 'Failed to terminate session.');
+                }
+            }
+
+            // =========================================================================
+            // 9. EVENT LISTENERS & BOOTSTRAP
+            // =========================================================================
+            els.closeStatusBtn.addEventListener('click', hideBanner);
+            els.tabSignin.addEventListener('click', () => switchAuthMode('signin'));
+            els.tabSignup.addEventListener('click', () => switchAuthMode('signup'));
+
+            els.btnCodenixOauth.addEventListener('click', startCodenixOAuthFlow);
+            els.btnGoogleOauth.addEventListener('click', () => handleNativeOAuthProvider('google'));
+            els.btnGithubOauth.addEventListener('click', () => handleNativeOAuthProvider('github'));
+
+            els.authForm.addEventListener('submit', handleEmailPasswordSubmit);
+            els.forgotPasswordBtn.addEventListener('click', handlePasswordReset);
+            els.signoutBtn.addEventListener('click', handleSignOut);
+
+            els.rememberCheckbox.checked = shouldRememberSession();
+            els.rememberCheckbox.addEventListener('change', (e) => {
+                localStorage.setItem(REMEMBER_PREF_KEY, e.target.checked ? 'true' : 'false');
+            });
+
+            els.openPolicyBtn.addEventListener('click', openPrivacyPolicyModal);
+            els.footerPolicyBtn.addEventListener('click', openPrivacyPolicyModal);
+            els.closePolicyBtn.addEventListener('click', closePrivacyPolicyModal);
+            els.privacyPolicyModal.addEventListener('click', (e) => {
+                if (e.target === els.privacyPolicyModal) {
+                    closePrivacyPolicyModal();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !els.privacyPolicyModal.classList.contains('hidden')) {
+                    closePrivacyPolicyModal();
+                }
+            });
+
+            els.togglePasswordBtn.addEventListener('click', () => {
+                const isPassword = els.inputPassword.type === 'password';
+                els.inputPassword.type = isPassword ? 'text' : 'password';
+            });
+
+            supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                if (event === 'SIGNED_IN' && session) {
+                    await persistSignedInState(session);
+                    renderActiveSession(session);
+                    redirectToMainDomain();
+                } else if (event === 'TOKEN_REFRESHED' && session) {
+                    await persistSignedInState(session);
+                } else if (event === 'SIGNED_OUT') {
+                    renderActiveSession(null);
+                }
+            });
+
+            (async function init() {
+                const handledCallback = await handleOAuthCallbackIfPresent();
+                if (handledCallback) return;
+
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) {
+                    showBanner('error', 'Session Expired', 'Your previous session expired. Please sign in again.');
+                    return;
+                }
+
+                if (data && data.session) {
+                    await persistSignedInState(data.session);
+                    renderActiveSession(data.session);
+                    showBanner('info', 'Remembered Session Restored', 'Active LenguaNix session detected. Redirecting to /main.html...');
+                    redirectToMainDomain(600);
+                }
+            })();
+        })();
+    </script>
+</body>
+</html>
